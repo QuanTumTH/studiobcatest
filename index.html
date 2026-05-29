@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบยืม-คืนครุภัณฑ์สตูดิโออัจฉริยะ 69 | คณะบริหารธุรกิจและนิเทศศาสตร์</title>
+    <meta name="description" content="ระบบจัดการ ยืม-คืน ครุภัณฑ์สตูดิโออัจฉริยะ ตามกรอบแนวคิด 69 ประกอบด้วยระบบเอกสารอนุมัติ DMS, เครื่องสแกน WiFi ESP32 และระบบ LINE OA notifications">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Header Navigation Bar -->
+    <header>
+        <div class="header-container">
+            <a href="#" class="brand" id="brandLogo">
+                <span class="brand-icon">🛡️</span>
+                <div class="brand-title">
+                    <h1>ระบบยืม-คืนครุภัณฑ์สตูดิโอ 69</h1>
+                    <p>คณะบริหารธุรกิจและนิเทศศาสตร์ มหาวิทยาลัยพะเยา</p>
+                </div>
+            </a>
+            
+            <!-- SPA Tab buttons -->
+            <ul class="nav-tabs" id="navTabsList">
+                <li data-role="student"><button class="tab-btn active" onclick="switchTab('student-portal')" id="tabBtnStudent">🎓 พอร์ทัลนิสิต</button></li>
+                <li data-role="advisor" style="display: none;"><button class="tab-btn" onclick="switchTab('advisor-portal')" id="tabBtnAdvisor">🧑‍🏫 ตรวจอนุมัติใบยืม</button></li>
+                <li data-role="staff" style="display: none;"><button class="tab-btn" onclick="switchTab('staff-portal')" id="tabBtnStaff">🖥️ แผงควบคุมเจ้าหน้าที่ & IoT</button></li>
+                <li data-role="staff" style="display: none;"><button class="tab-btn" onclick="switchTab('line-portal')" id="tabBtnLine">📱 ไลน์ OA & สถิติ</button></li>
+                <li data-role="staff" style="display: none;"><button class="tab-btn" onclick="switchTab('db-portal')" id="tabBtnDb">📊 จัดการฐานข้อมูล (NAS)</button></li>
+            </ul>
+
+            <!-- Global Role Switcher Widget -->
+            <div class="role-switcher-container" style="display: flex; align-items: center; margin-right: 12px; gap: 4px;">
+                <span style="font-size: 11px; font-weight: 700; color: var(--apple-text-secondary); white-space: nowrap;">สิทธิ์การใช้งาน:</span>
+                <div class="role-selector" style="display: inline-flex; background-color: var(--apple-bg); border-radius: 20px; padding: 2px; border: 1px solid rgba(0,0,0,0.05);">
+                    <button class="role-pill" onclick="changeUserRole('student')" id="roleBtnStudent" style="border:none; border-radius:18px; padding:4px 12px; font-size:11px; font-weight:600; cursor:pointer; transition:all var(--transition); background-color:transparent; color:var(--apple-text-secondary); outline:none;">🎓 นิสิต</button>
+                    <button class="role-pill" onclick="changeUserRole('advisor')" id="roleBtnAdvisor" style="border:none; border-radius:18px; padding:4px 12px; font-size:11px; font-weight:600; cursor:pointer; transition:all var(--transition); background-color:transparent; color:var(--apple-text-secondary); outline:none;">🧑‍🏫 อาจารย์</button>
+                    <button class="role-pill" onclick="changeUserRole('staff')" id="roleBtnStaff" style="border:none; border-radius:18px; padding:4px 12px; font-size:11px; font-weight:600; cursor:pointer; transition:all var(--transition); background-color:transparent; color:var(--apple-text-secondary); outline:none;">🛠️ เจ้าหน้าที่</button>
+                </div>
+            </div>
+
+            <!-- Reset Button -->
+            <button class="reset-sim-btn" onclick="resetSimulation()" id="resetSimBtn">ล้างประวัติจำลอง ↺</button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main>
+
+        <!-- ================= TAB 1: STUDENT PORTAL ================= -->
+        <div class="tab-content active" id="student-portal" style="position: relative;">
+            
+            <!-- Reg UP SSO Login Gate Overlay -->
+            <div id="regLoginGate" class="login-gate-overlay">
+                <div class="login-gate-card">
+                    <div class="login-gate-header">
+                        <div class="up-logo-badge">UP</div>
+                        <h3>บริการการศึกษา มหาวิทยาลัยพะเยา</h3>
+                        <span class="sub-gate">Educational Service System (Reg UP SSO)</span>
+                    </div>
+                    <div class="login-gate-body">
+                        <p>นิสิตจะต้องลงชื่อเข้าใช้งานด้วยบัญชีผู้ใช้ระบบบริการการศึกษา (Reg UP) เพื่อเชื่อมต่อสิทธิ์และทำการยืนยันตัวตนก่อนขอยืมครุภัณฑ์สตูดิโออัจฉริยะ 69</p>
+                        
+                        <div class="login-options-container">
+                            <div class="mock-input-group">
+                                <label for="regStudentIdInput">ชื่อผู้ใช้งาน (รหัสนิสิต)</label>
+                                <input type="text" id="regStudentIdInput" class="form-control" placeholder="เช่น 6601091234" style="background:#ffffff; border:1px solid rgba(0,0,0,0.12); border-radius:10px; font-family:monospace; font-size:12px; height:36px; padding:0 12px; width:100%; box-sizing:border-box;">
+                            </div>
+                            <div class="mock-input-group">
+                                <label for="regPasswordInput">รหัสผ่านบัญชี Reg UP</label>
+                                <input type="password" id="regPasswordInput" class="form-control" placeholder="••••••••" style="background:#ffffff; border:1px solid rgba(0,0,0,0.12); border-radius:10px; font-size:12px; height:36px; padding:0 12px; width:100%; box-sizing:border-box;">
+                            </div>
+                            
+                            <button type="button" class="btn-reg-login" onclick="handleRegLogin()">
+                                🔑 เข้าสู่ระบบผ่าน Reg UP SSO
+                            </button>
+                        </div>
+                        
+                        <!-- Quick Access Demo Accounts -->
+                        <div style="margin-top: 18px; border-top: 1px dashed rgba(0,0,0,0.08); padding-top: 14px;">
+                            <span style="font-size: 10px; color: var(--apple-text-secondary); display:block; margin-bottom:8px;">💡 เข้าสู่ระบบอย่างรวดเร็วสำหรับทดลองใช้ (Demo Account):</span>
+                            <div style="display: flex; gap: 8px; justify-content: center;">
+                                <button type="button" onclick="quickDemoLogin('6601091234', 'นายวิทยา รักษ์นิเทศ')" class="demo-login-pill">
+                                    วิทยา (ICT)
+                                </button>
+                                <button type="button" onclick="quickDemoLogin('6502084567', 'นางสาวพิมพ์ชนก รุ่งเรือง')" class="demo-login-pill">
+                                    พิมพ์ชนก (CG)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-title">
+                <h2>พอร์ทัลการขออนุมัติยืมเครื่อง (Student Portal)</h2>
+                <p>นิสิตเลือกครุภัณฑ์ที่ต้องการใช้งานเพื่อยื่นคำร้องขออนุมัติ และบันทึกรหัสนิสิตผ่านระบบ DMS อัจฉริยะ</p>
+            </div>
+
+            <!-- Profile Welcome Badge (visible after login) -->
+            <div id="upProfileWelcome" style="margin-bottom: 16px;"></div>
+
+            <!-- Controls Bar: Search & Categories -->
+            <div class="controls-bar" id="controlsBar">
+                <input type="text" id="studentSearch" class="search-input" placeholder="ค้นหาครุภัณฑ์ตามชื่อ, รหัสครุภัณฑ์, ยี่ห้อ...">
+                
+                <div class="category-pills" id="categoryContainer">
+                    <button class="category-pill active" data-category="all" id="pillAll">ทั้งหมด</button>
+                    <button class="category-pill" data-category="camera" id="pillCamera">กล้อง/เลนส์</button>
+                    <button class="category-pill" data-category="audio" id="pillAudio">เครื่องเสียง</button>
+                    <button class="category-pill" data-category="lighting" id="pillLighting">ไฟสตูดิโอ</button>
+                    <button class="category-pill" data-category="accessories" id="pillAccess">สำรองไฟ/เสริม</button>
+                </div>
+            </div>
+
+            <!-- Asset Cards Grid -->
+            <div class="equipment-grid" id="studentGrid">
+                <!-- Rendered dynamically by script.js -->
+            </div>
+
+            <!-- Floating Cart Tray Dock (Glassmorphism iOS style) -->
+            <div id="borrowCartTray" class="cart-tray">
+                <div class="cart-tray-info">
+                    <span class="cart-tray-icon">🛒</span>
+                    <div>
+                        <div style="font-weight: 700; font-size: 13px; color: var(--apple-text-primary);">รายการตะกร้ายืมครุภัณฑ์</div>
+                        <div id="cartCountLabel" style="font-size: 11px; color: var(--apple-text-secondary);">เลือกแล้ว 0 / 40 ชิ้น</div>
+                    </div>
+                </div>
+                <!-- Miniature thumbnails container -->
+                <div id="cartTrayItems" class="cart-thumb-list"></div>
+                <button type="button" class="submit-btn" style="width: auto; margin-top: 0; padding: 10px 20px; font-size: 12px; border-radius: 980px; box-shadow: 0 4px 12px rgba(0, 102, 204, 0.25);" onclick="proceedToBorrowForm()">
+                    ✍ ดำเนินการออกใบอนุมัติ DMS
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= TAB 1.5: ADVISOR PORTAL ================= -->
+        <div class="tab-content" id="advisor-portal">
+            <div class="section-title">
+                <h2>พอร์ทัลอาจารย์ที่ปรึกษา (Advisor Portal)</h2>
+                <p>อาจารย์ตรวจสอบความเหมาะสมและลงนามอนุมัติ (Sign-Off) คำขอรับครุภัณฑ์นิสิตภายใต้ระบบบริการศึกษาดิจิทัล (DMS)</p>
+            </div>
+            
+            <div class="premium-card" style="max-width: 700px; margin: 0 auto;">
+                <div class="card-header-minimal" style="border-bottom: 1px solid rgba(0,0,0,0.06); padding-bottom: 12px; margin-bottom: 16px;">
+                    <h3>คำขอยื่นยืมที่รอการพิจารณาอนุมัติ</h3>
+                    <span class="badge-pending" id="advisorPendingCount" style="font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 20px;">รอการลงนาม: 0 รายการ</span>
+                </div>
+                
+                <div style="text-align: left; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                    <label for="advisorActiveUserSelect" style="font-size: 11px; font-weight: 700; color: var(--apple-text-secondary);">บัญชีอาจารย์ผู้ลงนามขณะนี้:</label>
+                    <select id="advisorActiveUserSelect" onchange="renderAdvisorQueue()" class="form-control" style="background-color:#ffffff; font-size:11px; font-weight: 600; padding:4px 10px; height:28px; width:auto; border-radius:8px; border:1px solid rgba(0,0,0,0.12); cursor:pointer; color: var(--apple-text-primary);">
+                        <option value="อ.อภิชาติ พรหมเทศ">อ.อภิชาติ พรหมเทศ</option>
+                        <option value="ดร.สมชาย ใจดี">ดร.สมชาย ใจดี</option>
+                        <option value="ผศ.ดร.สมพร ยอดรัก">ผศ.ดร.สมพร ยอดรัก</option>
+                    </select>
+                </div>
+                
+                <div id="advisorQueueList" style="display: flex; flex-direction: column; gap: 12px;">
+                    <div style="text-align:center; padding:30px; color:var(--apple-text-secondary); font-size:12px;">ไม่มีคำขอยืมครุภัณฑ์ที่ต้องอนุมัติในเวลานี้</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 2: STAFF CONSOLE & IOT SCANNER ================= -->
+        <div class="tab-content" id="staff-portal">
+            <div class="section-title">
+                <h2>หน้าจอตรวจสอบของเจ้าหน้าที่ & เครื่องสแกน IoT (Studio Console)</h2>
+                <p>หน้าจอคอมพิวเตอร์เจ้าหน้าที่สตูดิโอ แสดงคิวอนุมัติ DMS และจำลองการทำรายการทางกายภาพผ่านบอร์ด ESP32 WiFi Scanner</p>
+            </div>
+
+            <div class="split-layout">
+                <!-- Left panel: DMS Request queues & status tracker -->
+                <div>
+                    <div class="premium-card" id="requestQueueCard" style="min-height: 480px; padding: 20px;">
+                        <div class="card-header-minimal" style="flex-direction: column; align-items: stretch; gap: 12px; border-bottom: none; margin-bottom: 14px; padding-bottom: 0;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <h3 style="font-size: 15px; font-weight: 700;">จัดการคิวครุภัณฑ์ในสตูดิโอ</h3>
+                                <span class="eyebrow" style="color: var(--apple-blue); font-size: 10px;">Studio Hub</span>
+                            </div>
+                            
+                            <!-- Apple-style Pill Segmented Control -->
+                            <div class="segmented-control">
+                                <button type="button" class="segment-btn active" id="segBtnBorrow" onclick="switchStaffQueue('borrow')">📥 คิวขอยืม (DMS)</button>
+                                <button type="button" class="segment-btn" id="segBtnReturn" onclick="switchStaffQueue('return')">📤 รายการคืนคลัง (Active)</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Requests Queue List -->
+                        <div class="request-list" id="requestQueue">
+                            <!-- Rendered dynamically by script.js -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right panel: ESP32 Hardware Simulator & Live DB Logs -->
+                <div>
+                    <!-- ESP32 Board Mockup card -->
+                    <div class="premium-card" id="esp32ScannerCard" style="margin-bottom: 24px;">
+                        <div class="card-header-minimal">
+                            <h3>เครื่องสแกนรับของ ESP32 WiFi</h3>
+                            <span class="eyebrow" style="color: var(--apple-green);">Hardware Mockup</span>
+                        </div>
+                        
+                        <!-- ESP32 Visual hardware components -->
+                        <div class="iot-scanner-box" id="esp32VisualContainer">
+                            <div class="pulse-ring" id="esp32Ring"></div>
+                            
+                            <div class="esp32-board" id="esp32BoardBody" style="width: 150px; height: 90px;">
+                                <div class="esp32-antenna"></div>
+                                <div class="esp32-chip"></div>
+                                <div class="scanner-led" id="esp32Led"></div>
+                                
+                                <div class="esp32-lcd" id="esp32LcdScreen" style="width: 95px; height: 42px; font-size: 8px;">
+                                    <span>ESP32 RFID SCANNER</span>
+                                </div>
+                                <div style="font-size: 5px; color: #a8a8a8; text-align: right; width: 100%; margin-top: 2px;">
+                                    ESP32 RFID MODULE v69
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hardware simulator scan buttons -->
+                        <div class="scan-buttons" id="scanButtons">
+                            <span style="font-size: 11px; color: var(--apple-text-secondary);">เลือกคิวใบยืมในระบบด้านซ้ายเพื่อทดสอบสแกน</span>
+                        </div>
+                    </div>
+
+                    <!-- Live database tables monitor in phpMyAdmin style -->
+                    <div class="premium-card" id="phpmyadminMonitorCard">
+                        <div class="card-header-minimal">
+                            <h3>ระบบตรวจเช็คฐานข้อมูล NAS (DB logs)</h3>
+                            <span class="eyebrow" style="color: var(--apple-blue);">MySQL Monitor</span>
+                        </div>
+                        <div class="db-monitor" id="dbMonitor">
+                            <!-- Populated dynamically by script.js -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DMS Approval Progress visual tracker (Fades in when item chosen) -->
+            <div class="premium-card" id="dmsTrackerContainer" style="margin-top: 24px;">
+                <div id="selectedDmsVisualizer">
+                    <div style="text-align: center; color: var(--apple-text-secondary); font-size: 13px; padding: 20px 0;">
+                        เลือกรายการคิวใบยืมด้านบน เพื่อดูความคืบหน้าการลงนาม DMS ในระบบกลาง
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 3: LINE OA NOTIFICATIONS ================= -->
+        <div class="tab-content" id="line-portal">
+            <div class="section-title">
+                <h2>ระบบสถิติ & ไลน์แจ้งเตือน (n8n & LINE OA)</h2>
+                <p>จำลองการผลักการแจ้งเตือนบัตรยืมครุภัณฑ์เสร็จสิ้น และเรียกดู Dashboard สถิติรายเดือน/รายปี บนแอปพลิเคชัน LINE</p>
+            </div>
+            
+            <!-- Webhook Configuration & Simulator Card -->
+            <div class="premium-card" style="margin-bottom: 24px;">
+                <div class="card-header-minimal">
+                    <h3>ตั้งค่าและทดสอบ Webhook แจ้งเตือน (n8n / Discord / API Webhook)</h3>
+                    <span class="eyebrow" style="color: var(--apple-blue);">API Webhook Integration</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 14px;">
+                    <p style="font-size: 12px; color: var(--apple-text-secondary); margin: 0; line-height: 1.5;">
+                        คุณสามารถเชื่อมต่อระบบยืม-คืนนี้กับ workflow อัตโนมัติภายนอก (เช่น <strong>n8n, Make, Discord, Slack, หรือ Line Webhook</strong>) โดยกรอกลิงก์ Webhook ของคุณด้านล่าง และกดปุ่มทดสอบเพื่อยิงข้อมูล JSON Payload จริงส่งออกไปได้ทันที
+                    </p>
+                    
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; width: 100%;">
+                        <div style="flex: 1; min-width: 280px; position: relative;">
+                            <input type="text" id="webhookUrlInput" class="form-control" 
+                                   value="https://n8n.workflow.studio69.com/webhook/2c97c8ce-3beb-476b-b9d8-eec1aefd239c" 
+                                   placeholder="กรอก URL Webhook ของคุณ (เช่น https://webhook.site/...)" 
+                                   style="font-family: monospace; font-size: 11px; padding-right: 70px; background-color:#ffffff; height: 38px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.1); width:100%; box-sizing:border-box; padding-left: 12px;">
+                            <button type="button" onclick="copyWebhookUrl()" 
+                                    style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: none; background-color: var(--apple-bg); color: var(--apple-blue); font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 8px; cursor: pointer; transition: all var(--transition);">
+                                📋 คัดลอก
+                            </button>
+                        </div>
+                        <button type="button" class="btn-borrow" onclick="triggerWebhookTest()" 
+                                style="white-space: nowrap; height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; border-radius: 10px; padding: 0 16px; border:none; background-color:var(--apple-blue); color:#ffffff; cursor:pointer; font-size:12px;">
+                            🚀 ทดสอบยิง Webhook
+                        </button>
+                    </div>
+                    
+                    <!-- Webhook JSON Payload Preview Section -->
+                    <details style="background-color: var(--apple-bg); border-radius: 10px; padding: 8px 12px; cursor: pointer; transition: all var(--transition);">
+                        <summary style="font-size: 11px; font-weight: 600; color: var(--apple-text-secondary); outline: none;">
+                            📂 ดูตัวอย่างโครงสร้างข้อมูล JSON Payload ที่จะส่งออก
+                        </summary>
+                        <pre id="webhookPayloadPreview" style="font-family: monospace; font-size: 10px; color: var(--apple-text-primary); background: #ffffff; border: 1px solid rgba(0,0,0,0.05); border-radius: 8px; padding: 10px; margin-top: 8px; overflow-x: auto; text-align: left; line-height: 1.4;">
+{
+  "event": "borrow_webhook_test",
+  "timestamp": "2026-05-29T08:16:45+07:00",
+  "studentId": "6601091234",
+  "studentName": "นายวิทยา รักษ์นิเทศ",
+  "advisor": "อ.อภิชาติ พรหมเทศ",
+  "items": [
+    { "id": "EQ-UPS-001", "name": "UPS BV1000I-MST", "brand": "APC", "model": "BV1000I-MST" },
+    { "id": "EQ-CAM-001", "name": "Canon EOS RP", "brand": "Canon", "model": "EOS RP" }
+  ],
+  "dmsStatus": "approved",
+  "dmsApprovedAt": "2026-05-29T08:18:12+07:00",
+  "system": "Studio 69 Smart Borrow-Return Simulator",
+  "conversationId": "2c97c8ce-3beb-476b-b9d8-eec1aefd239c"
+}
+                        </pre>
+                    </details>
+                </div>
+            </div>
+
+            <div class="split-layout" style="grid-template-columns: 1fr 1fr;">
+                <!-- Phone Mockup showing LINE OA push notifications -->
+                <div class="premium-card">
+                    <div class="card-header-minimal">
+                        <h3>สมาร์ทโฟนแจ้งเตือนเสมือนจริง</h3>
+                        <span class="eyebrow" style="color: var(--apple-green);">LINE OA Mobile</span>
+                    </div>
+                    <div class="phone-wrapper">
+                        <div class="smartphone" id="phoneMockupBody">
+                            <div class="phone-top"><div class="phone-notch"></div></div>
+                            <div class="phone-screen" id="phoneScreen" style="display:flex; flex-direction:column; justify-content:space-between; padding:0 !important; overflow:hidden; background-color:#8b9bb4; height:100%;">
+                                <div class="line-chat-area" id="lineChatArea" style="flex:1; overflow-y:auto; padding:12px; padding-top:40px; display:flex; flex-direction:column; gap:12px; scroll-behavior:smooth;">
+                                    
+                                    <!-- Gemini AI Welcome Greeting -->
+                                    <div class="chat-avatar-container" style="display:flex; gap:6px; align-self:flex-start;">
+                                        <div class="gemini-avatar" style="width:22px; height:22px; border-radius:50%; background:linear-gradient(135deg, #6c2e9c 0%, #8b3abf 100%); color:#ffffff; font-size:8px; font-weight:800; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(108, 46, 156, 0.2);">★</div>
+                                        <div class="chat-bubble gemini-agent" style="background-color:#ffffff; color:var(--apple-text-primary); padding:8px 12px; border-radius:14px; border-bottom-left-radius:2px; font-size:11px; max-width:80%; line-height:1.4; border:1px solid rgba(108, 46, 156, 0.1); box-shadow:0 1px 2px rgba(0,0,0,0.1); text-align:left;">
+                                            สวัสดีค่ะ! 🙋‍♀️ ยินดีต้อนรับสู่บริการ <strong>Gemini AI Agent LINE OA</strong> ประจำห้องสตูดิโออัจฉริยะ 69 คณะ ICT มหาวิทยาลัยพะเยาค่ะ
+                                            <br><br>
+                                            หนูเป็นผู้ช่วย AI ที่ได้รับการติดตั้งระบบ **RAG ดึงข้อมูลจากฐานข้อมูลหลักเท่านั้น** คุณสามารถพิมพ์สอบถามหนูได้โดยตรง เช่น:
+                                            <br>• <strong>เช็คสต็อกครุภัณฑ์</strong> (เช่น <em>"มีกล้อง RP ว่างไหม"</em>)
+                                            <br>• <strong>เช็คอุปกรณ์แยกห้อง</strong> (เช่น <em>"คลังมีอะไรว่างบ้าง"</em>)
+                                            <br>• <strong>ตรวจสอบการยืมของเพื่อน</strong> (เช่น <em>"วิทยา ยืมอะไรไปบ้าง"</em>)
+                                            <br><br>
+                                            *หนูถูกตั้งค่าความปลอดภัยไม่ให้ตอบคำถามทั่วไปเพื่อป้องกันข้อมูลที่คลาดเคลื่อนค่ะ!*
+                                        </div>
+                                    </div>
+                                    
+                                </div>
+                                
+                                <!-- LINE Chat Input Bar -->
+                                <div class="line-input-bar" style="display:flex; border-top:1px solid rgba(0,0,0,0.06); padding:8px; background:#ffffff; align-items:center; gap:6px; box-sizing:border-box; width:100%; border-bottom-left-radius:20px; border-bottom-right-radius:20px;">
+                                    <input type="text" id="lineChatInput" placeholder="พิมพ์ถาม Gemini AI Agent (RAG)..." onkeydown="if(event.key==='Enter') sendLineMessage()" style="flex:1; border:1px solid rgba(0,0,0,0.1); border-radius:18px; padding:6px 12px; font-size:11px; outline:none; height:28px; box-sizing:border-box; background:#f4f4f7;">
+                                    <button type="button" onclick="sendLineMessage()" style="background:#1db446; color:#ffffff; border:none; border-radius:50%; width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:11px; outline:none; font-weight:bold; transition:transform 0.1s ease;">➔</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phone Mockup showing Line OA Dashboard Statistics -->
+                <div class="premium-card">
+                    <div class="card-header-minimal">
+                        <h3>สรุปข้อมูลแดชบอร์ดรายเดือน</h3>
+                        <span class="eyebrow" style="color: var(--apple-blue);">Flex Statistics</span>
+                    </div>
+                    <div class="phone-wrapper">
+                        <div class="smartphone">
+                            <div class="phone-top"><div class="phone-notch"></div></div>
+                            <div class="phone-screen dashboard-mode">
+                                <div class="line-oa-header">Dashboard สรุปผลยืม-คืน</div>
+                                
+                                <div class="mini-chart">
+                                    <div class="mini-chart-header">สถิติครุภัณฑ์จำแนกตามหมวดหมู่</div>
+                                    <div class="chart-bars">
+                                        <div class="chart-bar-item">
+                                            <div class="chart-bar" id="barCamera" style="height: 0px;"></div>
+                                            <div class="chart-lbl" id="lblCamera">กล้อง</div>
+                                        </div>
+                                        <div class="chart-bar-item">
+                                            <div class="chart-bar" id="barAudio" style="height: 0px; background-color: #0066cc;"></div>
+                                            <div class="chart-lbl" id="lblAudio">เสียง</div>
+                                        </div>
+                                        <div class="chart-bar-item">
+                                            <div class="chart-bar" id="barLighting" style="height: 0px; background-color: #ff9500;"></div>
+                                            <div class="chart-lbl" id="lblLighting">ไฟ</div>
+                                        </div>
+                                        <div class="chart-bar-item">
+                                            <div class="chart-bar" id="barAccess" style="height: 0px; background-color: #86868b;"></div>
+                                            <div class="chart-lbl" id="lblAccess">เสริม</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div style="padding: 10px; font-size: 11px; color: var(--apple-text-secondary); line-height: 1.5;">
+                                    <strong>คำแนะนำ LINE OA Dashboard:</strong><br>
+                                    แดชบอร์ดดึงข้อมูลเรียลไทม์จากระบบ phpMyAdmin NAS DB แสดงกราฟครุภัณฑ์ตามสัดส่วนการยืม-คืนได้อย่างเที่ยงตรง
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 4: CENTRAL DATABASE EDITOR ================= -->
+        <div class="tab-content" id="db-portal">
+            <div class="section-title">
+                <h2>ตารางครุภัณฑ์เซิร์ฟเวอร์กลาง (phpMyAdmin / NAS DB Management)</h2>
+                <p>ดำเนินการใส่ข้อมูลครุภัณฑ์, อัปเดตรหัสแท็ก RFID UID, เชื่อมตารางรูปภาพ และเปลี่ยนชื่อตำแหน่งห้องจัดเก็บครุภัณฑ์โดยตรงในระบบหลังบ้าน</p>
+            </div>
+
+            <!-- Central Data Table Mockup -->
+            <div class="premium-card">
+                <div class="card-header-minimal">
+                    <h3>ตารางฐานข้อมูลหลัก: assets (ครุภัณฑ์ทั้งหมด)</h3>
+                    <span class="eyebrow" style="color: var(--apple-red);">phpMyAdmin Console</span>
+                </div>
+
+                <div class="db-table-wrapper">
+                    <table class="db-table" id="dbTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 200px;">รหัสครุภัณฑ์ (AssetID)</th>
+                                <th style="width: 140px;">รหัส RFID แท็ก (UID)</th>
+                                <th>ชื่อทางการ</th>
+                                <th>รุ่นโมเดล</th>
+                                <th style="width: 200px;">ห้องจัดเก็บทางการ</th>
+                                <th style="width: 120px;">สถานะเชื่อมต่อ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dbTableBody">
+                            <!-- Populated dynamically by script.js -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Form for Student Borrow Info -->
+    <div class="modal-overlay" id="borrowModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>ยื่นขอยืมครุภัณฑ์ (ระบบ DMS)</h3>
+                <button class="close-btn" onclick="closeBorrowModal()">✕</button>
+            </div>
+            
+            <div style="background-color: var(--apple-bg); padding: 16px; border-radius: 14px; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span style="font-size: 12px; font-weight: 600; color: var(--apple-text-secondary);">ตรวจสอบรายการครุภัณฑ์ที่จะยืม</span>
+                    <span id="borrowCountBadge" style="font-size: 11px; font-weight: 700; color: var(--apple-blue); background-color: rgba(0, 102, 204, 0.08); padding: 2px 8px; border-radius: 20px;">0 ชิ้น</span>
+                </div>
+                
+                <!-- Scrollable review container for dynamic assigned items -->
+                <div id="borrowAssetsList" style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px;">
+                    <!-- Dynamic allocated items checklist rendered dynamically by script.js -->
+                </div>
+            </div>
+
+            <form id="borrowForm">
+                <div class="form-group">
+                    <label for="studentId">รหัสนิสิตผู้ยื่นคำขอ</label>
+                    <input type="text" id="studentId" class="form-control" placeholder="เช่น 6601091234" required>
+                </div>
+                <div class="form-group">
+                    <label for="studentName">ชื่อ-นามสกุล นิสิต</label>
+                    <input type="text" id="studentName" class="form-control" placeholder="เช่น นายวิทยา รักษ์นิเทศ" required>
+                </div>
+                <div class="form-group">
+                    <label for="advisorSelect">เลือกอาจารย์ที่ปรึกษาผู้รับเรื่อง (DMS)</label>
+                    <select id="advisorSelect" class="form-control" style="background-color:#ffffff;" required>
+                        <option value="อ.อภิชาติ พรหมเทศ">อ.อภิชาติ พรหมเทศ</option>
+                        <option value="ดร.สมชาย ใจดี">ดร.สมชาย ใจดี</option>
+                        <option value="ผศ.ดร.สมพร ยอดรัก">ผศ.ดร.สมพร ยอดรัก</option>
+                    </select>
+                </div>
+                <button type="submit" class="submit-btn" id="modalSubmitBtn">✍ ส่งคำขอยื่นใบยืมเข้าระบบ DMS</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Overlay -->
+    <div class="toast" id="toast">
+        <div class="toast-dot" id="toastDot"></div>
+        <span id="toastText">หัวข้อแจ้งเตือนระบบ...</span>
+    </div>
+
+    <!-- JavaScript Script -->
+    <script src="script.js"></script>
+</body>
+</html>
